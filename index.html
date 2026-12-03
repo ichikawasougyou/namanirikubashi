@@ -1,62 +1,7 @@
-<!doctype html>
-<html lang="ja">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>3D Model Viewer</title>
-  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
-  <style>
-    body {
-      margin: 0;
-      font-family: system-ui, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      padding: 16px;
-    }
-
-    h1 {
-      text-align: center;
-      font-size: 28px;
-      line-height: 1.6;
-      margin: 10px 0;
-    }
-
-    model-viewer {
-      width: 100%;
-      max-width: 900px;
-      height: 60vh;
-      background: #F2F2F2;
-      border-radius: 12px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
-    }
-
-    footer {
-      font-size: 14px;
-      color: #666;
-    }
-  </style>
-</head>
-<body>
-
-  <h1>
-    令和8年度<br>道路メンテナンス補助事業<br>生仁陸橋補修工事
-  </h1>
-
-  <model-viewer
-    src="model.glb"
-    alt="My 3D model"
-    camera-controls
-    auto-rotate
-    environment-image="neutral"
-    ar
-    ios-src="model.usdz">
-  </model-viewer>
-
-  <footer>スマホで回転・拡大できます。<br>
-	  ※イメージモデルです。
-  </footer>
-
-</body>
-</html>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生仁陸橋補修工事</title><style>body{margin:0;font:15px system-ui;background:#f5f7fa;color:#173047}h2{text-align:center;font-size:20px;margin:12px}#view{height:65dvh;position:relative}canvas{display:block;touch-action:none}section{padding:12px;display:flex;gap:12px;flex-wrap:wrap}input[type=number]{width:75px}#status{padding:8px}button{padding:6px}</style><h2>令和8年度 道路メンテナンス補助事業<br>生仁陸橋補修工事</h2><div id="view"></div><section><label><input id="cloud" type="checkbox" checked>LAS地形</label><label><input id="model" type="checkbox" checked>3Dモデル</label><label><input id="ground" type="checkbox">元モデルの地形候補</label><label>点サイズ <input id="size" type="range" min="1" max="5" step="0.5" value="2"></label><button id="reset">視点リセット</button></section><section>位置調整（m・度）：<label>東西 <input id="east" type="number" step="0.1" value="0"></label><label>南北 <input id="north" type="number" step="0.1" value="0"></label><label>高さ <input id="up" type="number" step="0.1" value="0"></label><label>回転 <input id="angle" type="number" step="1" value="0"></label><button id="save">調整値保存</button></section><div id="status">読み込み中…</div><section>スマホで回転・拡大できます。※イメージモデルです。座標合わせは現地の共通点で確認してください。</section><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id), view=$('view'),scene=new T.Scene();scene.background=new T.Color(0xe5edf4);const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputColorSpace=T.SRGBColorSpace;view.append(r.domElement);const cam=new T.PerspectiveCamera(48,1,.05,2000),ctrl=new OrbitControls(cam,r.domElement);ctrl.enableDamping=true;function reset(){cam.position.set(65,65,90);ctrl.target.set(0,5,0);ctrl.update()}reset();function resize(){r.setSize(view.clientWidth,view.clientHeight);cam.aspect=view.clientWidth/view.clientHeight;cam.updateProjectionMatrix()}new ResizeObserver(resize).observe(view);resize();const group=new T.Group();scene.add(group);let points,terrain=[];const status=[];function say(s){status.push(s);$('status').textContent=status.join(' / ')}
+function update(){group.position.set(+$('east').value,+$('up').value,-$('north').value);group.rotation.y=+$('angle').value*Math.PI/180;group.visible=$('model').checked;terrain.forEach(m=>m.visible=$('ground').checked);if(points){points.visible=$('cloud').checked;points.material.size=+$('size').value}}try{let s=JSON.parse(localStorage.getItem('alignment')||'{}');for(let k of ['east','north','up','angle'])if(k in s)$(k).value=s[k]}catch{}for(let k of ['east','north','up','angle','cloud','model','ground','size'])$(k).addEventListener('input',update);$('save').onclick=()=>{try{localStorage.setItem('alignment',JSON.stringify(Object.fromEntries(['east','north','up','angle'].map(k=>[k,$(k).value]))));say('調整値を保存しました')}catch{say('保存できませんでした')}};$('reset').onclick=reset;
+fetch('terrain.bin').then(a=>{if(!a.ok)throw Error(a.status);return a.arrayBuffer()}).then(b=>{let a=new Float32Array(b),p=new Float32Array(a.length/2),c=new Float32Array(a.length/2);for(let i=0,j=0;i<a.length;i+=6,j+=3){p[j]=a[i];p[j+1]=a[i+2];p[j+2]=-a[i+1];let col=new T.Color().setRGB(a[i+3],a[i+4],a[i+5],T.SRGBColorSpace);c.set([col.r,col.g,col.b],j)}let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,3));points=new T.Points(g,new T.PointsMaterial({vertexColors:true,size:2,sizeAttenuation:false}));scene.add(points);update();say('LASカラー点群 '+p.length/3+'点')}).catch(e=>say('LAS読み込み失敗 '+e));
+new GLTFLoader().load('model.glb',g=>{let root=g.scene;root.rotation.x=-Math.PI/2;root.scale.setScalar(.001);root.position.y=-351.1219826296;root.traverse(m=>{if(!m.isMesh)return;const old=m.material;const convert=a=>new T.MeshBasicMaterial({color:a.color,map:a.map,vertexColors:a.vertexColors,side:T.DoubleSide,transparent:a.transparent,opacity:a.opacity,alphaTest:a.alphaTest});m.material=Array.isArray(old)?old.map(convert):convert(old);if(/^node_(?:[3-9]|1[0-9]|20)$/.test(m.name))terrain.push(m)});group.add(root);update();say('GLB読み込み完了（位置は仮合わせ）')},undefined,e=>say('GLB読み込み失敗 '+e));r.setAnimationLoop(()=>{ctrl.update();r.render(scene,cam)});
+</script></html>
